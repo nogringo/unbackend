@@ -94,7 +94,7 @@ unbackend has no default provider. A library that hardcoded one would send the t
 
 ### Choosing providers
 
-Take at least two of each sort, run by different people.
+Take at least two of each sort, run by different people. [PROVIDERS.md](PROVIDERS.md) lists public servers that passed our tests, and when.
 
 A `wss://` provider holds the data. It is a [Nostr](https://github.com/nostr-protocol/nips) relay, and a good one for unbackend:
 
