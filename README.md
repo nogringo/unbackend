@@ -56,6 +56,28 @@ For a complete app, see the [grocery list](examples/groceries/README.md) that se
 
 The main difference: no server checks or computes anything. Rules are enforced by keys and signatures, so whatever needs a referee does not fit. See [Good fit, bad fit](#good-fit-bad-fit).
 
+## Compared with Evolu
+
+[Evolu](https://www.evolu.dev) is the closest library. It is also in TypeScript and local-first, syncs encrypted data through relays that anyone can run, and merges changes field by field. The differences, as of Evolu 8.30 (December 2026):
+
+| | unbackend | Evolu |
+|---|---|---|
+| Servers | Nostr relays and Blossom servers | Evolu Relay |
+| On the device | JSON documents in IndexedDB, not encrypted | SQLite, encrypted. On the web, the key is only secret if the app uses a passkey |
+| Reading | One document, or a whole collection that you filter yourself | Typed SQL queries |
+| History | None | Every change |
+| Sharing | [Spaces](#sharing), with invites and roles | Shared owners, read-write or read-only, whose keys your app hands over |
+| Removing someone | The owner removes them, and the space goes on | [Access cannot be revoked](https://www.evolu.dev/docs/privacy): the data moves to a new shared owner |
+| Files | Up to 100 MB each | 640 KB per change, a way to store larger ones is planned |
+| Public data | [Files](#public-files) and [spaces](#public-spaces), if you ask for it | None, everything is encrypted |
+| Getting the data back | Recovery code or Nostr signer | Recovery phrase |
+| Platforms | Browsers and Node | Browsers, Node and React Native, with bindings for React, Svelte and Vue |
+
+- **Choose Evolu** for SQL, history, a mobile app in React Native, or data that must be encrypted on the device too. It is also more mature.
+- **Choose unbackend** to share with people who come and go, attach files, publish for everyone, or use servers that already exist.
+
+Neither has had an independent security audit.
+
 ## Who provides the backend?
 
 Someone. It does not matter who:
@@ -430,6 +452,7 @@ unbackend does not depend on nsite. Any static hosting works.
 
 - **No provider guarantees storage.** The data is safe as long as one device or one provider still has it.
 - **A lost code is final**, unless the user has another device or connected an identity.
+- **Documents and keys are not encrypted on the device.** Malware that reads the data of the browser, or a script injected in your page, gets everything, files included. The user's key also opens what comes later, and version 1 has no way to replace it.
 - **A document holds about 40 KB.** Larger content belongs in files.
 - **Every device holds every document** the user has in your app. This suits thousands of documents, not millions. Visitors of a public space are not concerned.
 - **Files are read whole**, in memory, and hold 100 MB at most. The device keeps up to 500 MB of them for the user's own data, and as much for each space.
