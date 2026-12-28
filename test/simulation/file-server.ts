@@ -113,6 +113,8 @@ export class FakeFileServer {
     const values = (name: string) => event.tags.filter((tag) => tag[0] === name).map(([, value]) => value)
     const now = Date.now() / 1000
     if (event.kind !== 24242 || event.created_at > now + 60) return refuse(400, 'Invalid event')
+    // As route96 does.
+    if (event.created_at <= now - 180) return refuse(400, 'Created timestamp is out of range')
     if (!(Number(values('expiration')[0]) > now)) return refuse(401, 'Auth token expired')
     if (values('t')[0] !== verb || !values('x').includes(hash)) return refuse(403, 'Not for this')
     if (!values('server').includes(new URL(this.url).hostname)) return refuse(401, 'Auth token not valid for this server')

@@ -274,7 +274,7 @@ A failure leads to a new attempt later, after 5 seconds, then twice as long each
 
 Authorizations ([BUD-11](https://github.com/hzrd149/blossom/blob/master/buds/11.md)) are signed by the data key and MUST carry the `x` and `server` tags. Without them, a server could reuse a deletion on another one. Three details make them work in practice:
 
-- `created_at` is 10 minutes in the past and `expiration` one hour in the future, for devices whose clock is wrong.
+- `created_at` is one minute in the past and `expiration` one hour in the future, for devices whose clock is wrong. It cannot be much older: some servers refuse a date that is 3 minutes away from theirs.
 - BUD-11 asks for base64url without padding, and some servers only read standard base64. If the length of the JSON is a multiple of 3, both give the same text: the device pads the `content` of the event for that.
 - A download carries one only if the server answered `401` without it.
 

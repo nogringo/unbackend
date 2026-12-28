@@ -34,8 +34,8 @@ export interface FileServerOptions {
 type Verb = 'get' | 'upload' | 'delete'
 
 const AUTHORIZATION_KIND = 24242
-/** In seconds. The clock of the device can be ahead, or late. */
-const VALID_SINCE = 10 * 60
+/** In seconds. The clock of the device can be ahead, or late: some servers refuse dates in the future, others those older than 3 minutes. */
+const VALID_SINCE = 60
 const VALID_FOR = 60 * 60
 /** For the start of an answer, and between two parts of a file. */
 const TIMEOUT = 20_000

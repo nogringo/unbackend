@@ -37,7 +37,7 @@ describe('what is asked', () => {
     const [{ url, init, token }] = asked as [Asked]
     expect([url, init.method, init.credentials, init.referrerPolicy]).toEqual([`${URL_}/upload`, 'PUT', 'omit', 'no-referrer'])
     expect(new Headers(init.headers).get('content-type')).toBe('image/png')
-    expect(token).toMatchObject({ kind: 24242, created_at: NOW - 600 })
+    expect(token).toMatchObject({ kind: 24242, created_at: NOW - 60 })
     expect(token!.tags).toEqual([['t', 'upload'], ['x', HASH], ['server', 'files.example.com'], ['expiration', String(NOW + 3600)]])
   })
 
