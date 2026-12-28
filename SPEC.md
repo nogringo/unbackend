@@ -1,6 +1,6 @@
 # unbackend specification
 
-Version 1, draft. Nothing is deployed yet, so anything here can still change.
+Version 1, draft: anything here can still change.
 
 This document defines how an app's data is stored on Nostr relays and Blossom servers, merged between the devices of one user, and shared between users. It does not depend on a programming language: two implementations that follow it can share the same data.
 

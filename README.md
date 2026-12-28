@@ -8,7 +8,7 @@ The copies go through providers: small, interchangeable servers that anyone can 
 
 **[Try the demo](https://nogringo.github.io/unbackend/)**: a grocery list that several people can share. It keeps its data on public servers, which promise nothing. Its code is [in this repository](examples/groceries/README.md).
 
-<a href="https://nogringo.github.io/unbackend/"><img src="docs/groceries.png" width="560" alt="The same grocery list on two phones: Paul took the milk, Alice took the bread and the coffee"></a>
+<a href="https://nogringo.github.io/unbackend/"><img src="https://raw.githubusercontent.com/nogringo/unbackend/main/docs/groceries.png" width="560" alt="The same grocery list on two phones: Paul took the milk, Alice took the bread and the coffee"></a>
 
 > **Status: early development.** Everything described here works, but nobody outside the project has reviewed how spaces protect what they hold, and the format, described in [SPEC.md](SPEC.md), can change until version 1: do not trust it with sensitive data yet.
 
