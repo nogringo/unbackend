@@ -22,6 +22,8 @@ export interface FileServerRules {
   readonly keepsDeleted?: boolean
   /** As nak does: an owner that deletes a file, or even a stranger, deletes it for everybody. */
   readonly deletesForAll?: boolean
+  /** As route96 does when someone deletes a file that they did not upload. */
+  readonly failsForStrangers?: boolean
   /** Requests per second. */
   readonly maxRate?: number
   readonly saysRetryAfter?: boolean
@@ -74,7 +76,7 @@ export class FakeFileServer {
       const author = this.#author(headers, 'delete', hash)
       if (typeof author !== 'string') return author
       if (rules.deletesForAll) stored.owners.clear()
-      else if (!stored.owners.has(author)) return refuse(403, 'You are not an owner of this blob')
+      else if (!stored.owners.has(author)) return refuse(rules.failsForStrangers ? 503 : 403, 'You are not an owner of this blob')
       if (rules.keepsDeleted) return { status: 200 }
       stored.owners.delete(author)
       if (stored.owners.size === 0) this.files.delete(hash)

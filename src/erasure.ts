@@ -1,5 +1,5 @@
 import { hexToBytes } from '@noble/hashes/utils.js'
-import { FileServer, FileServerError, type Fetch } from './blossom.js'
+import { FileServer, FileServerError, type FileServerErrorCode, type Fetch } from './blossom.js'
 import type { Codec } from './codec.js'
 import type { PlainEvent } from './identity.js'
 import { derivePublicFileKey } from './keys.js'
@@ -72,35 +72,40 @@ export async function eraseFilesFrom(url: string, { keys, formerKeys = [], files
     signers.map(createCodec).map(({ sign }) => new FileServer(url, { fetch, now, signal, sign: sign! })),
   )
   const todo = [...files.map((hash) => ({ hash, servers: own!, isPublic: false })), ...publicFiles.map((hash) => ({ hash, servers: open!, isPublic: true }))]
+  const erase = async ({ hash, servers, isPublic }: (typeof todo)[number]) => {
+    let refusal: FileServerError | undefined
+    let failure: FileServerError | undefined
+    let isRemoved = false
+    for (const server of servers) {
+      try {
+        await patiently('limited', () => server.remove(hash))
+        isRemoved = true
+      } catch (error) {
+        if (!(error instanceof FileServerError) || (error.code !== 'refused' && error.code !== 'failed')) throw error
+        // Some servers say that they failed when the file belongs to another key.
+        if (error.code === 'failed') failure = error
+        else refusal = error
+        if (failure || server !== servers.at(-1)) continue
+      }
+      if (!(await patiently('limited', () => server.has(hash)))) return
+    }
+    if (!(isPublic && isRemoved)) throw failure ?? refusal ?? new FileServerError('refused', 'the server keeps the files')
+  }
   const work = async () => {
     for (let next = todo.shift(); next; next = todo.shift()) {
-      const { hash, servers, isPublic } = next
-      let refusal: FileServerError | undefined
-      let [isRemoved, isThere] = [false, true]
-      for (const server of servers) {
-        try {
-          await patiently(() => server.remove(hash))
-          isRemoved = true
-        } catch (error) {
-          if (!(error instanceof FileServerError) || error.code !== 'refused') throw error
-          refusal = error
-          if (server !== servers.at(-1)) continue
-        }
-        isThere = await patiently(() => server.has(hash))
-        if (!isThere) break
-      }
-      if (isThere && !(isPublic && isRemoved)) throw refusal ?? new FileServerError('refused', 'the server keeps the files')
+      const file = next
+      await patiently('failed', () => erase(file))
     }
   }
   await Promise.all(Array.from({ length: FILES_AT_ONCE }, work))
 }
 
-async function patiently<T>(ask: () => Promise<T>): Promise<T> {
+async function patiently<T>(code: FileServerErrorCode, ask: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++)
     try {
       return await ask()
     } catch (error) {
-      if (!(error instanceof FileServerError) || (error.code !== 'limited' && error.code !== 'failed') || i === MAX_RETRIES) throw error
+      if (!(error instanceof FileServerError) || error.code !== code || i === MAX_RETRIES) throw error
       await new Promise((resolve) => setTimeout(resolve, error.retryAfter ?? RETRY_DELAY * 2 ** i))
     }
 }

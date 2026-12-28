@@ -278,7 +278,7 @@ Authorizations ([BUD-11](https://github.com/hzrd149/blossom/blob/master/buds/11.
 - BUD-11 asks for base64url without padding, and some servers only read standard base64. If the length of the JSON is a multiple of 3, both give the same text: the device pads the `content` of the event for that.
 - A download carries one only if the server answered `401` without it.
 
-Servers remember who uploaded a blob, and usually let nobody else delete it. When the data key changes (section 2.2), the device uploads again the blobs that the former key uploaded, then deletes them with the former key. Some servers delete a blob for everybody at the request of one owner: the device MUST check that it is still there, and upload it once more if it is not.
+Servers remember who uploaded a blob, and usually let nobody else delete it. Some then answer with an error of their own (`5xx`) instead of `403`: a device that has several keys MUST try them all before it takes this for a failure. When the data key changes (section 2.2), the device uploads again the blobs that the former key uploaded, then deletes them with the former key. Some servers delete a blob for everybody at the request of one owner: the device MUST check that it is still there, and upload it once more if it is not.
 
 The document is not held back while its file uploads. Another device can therefore receive a file that no server has yet: if the document started to use it less than an hour ago, that device tries again for a minute before it reports the file as unavailable.
 

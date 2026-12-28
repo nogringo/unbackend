@@ -636,18 +636,31 @@ export class Files {
     return refusals.length >= ENOUGH_REFUSALS ? refusals[0] : undefined
   }
 
-  async #removeAs(signer: FileSigner, url: string, hash: string, isPublic: boolean): Promise<void> {
+  /** Tells whether the server accepted. */
+  async #removeAs(signer: FileSigner, url: string, hash: string, isPublic: boolean): Promise<boolean> {
     try {
       await this.#server(url, isPublic, signer).remove(hash)
+      return true
     } catch (error) {
       if (!(error instanceof FileServerError) || error.code !== 'refused') throw error
+      return false
     }
   }
 
   /** Nobody used it for 30 days. */
   async #remove(url: string, hash: string): Promise<void> {
     const { isPublic } = this.#unused.get(hash)!
-    for (const signer of this.#options.signers()) await this.#removeAs(signer, url, hash, isPublic)
+    let failure: FileServerError | undefined
+    let isRemoved = false
+    for (const signer of this.#options.signers())
+      try {
+        isRemoved = (await this.#removeAs(signer, url, hash, isPublic)) || isRemoved
+      } catch (error) {
+        // Some servers say that they failed when the file belongs to another key.
+        if (!(error instanceof FileServerError) || error.code !== 'failed') throw error
+        failure = error
+      }
+    if (failure && !(isRemoved && (isPublic || !(await this.#server(url, isPublic).has(hash))))) throw failure
     this.#reached(url)
     await this.#change([this.#fileKey(hash), this.#unusedKey(hash)], (current) => {
       const entry = current.get(this.#fileKey(hash)) as unknown as FileEntry | undefined

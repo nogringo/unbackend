@@ -33,6 +33,7 @@ interface Device {
 const randomFileRules = (random: Random): FileServerRules => ({
   isPrivate: random.chance(0.2),
   failsOnHead: random.chance(0.3),
+  failsForStrangers: random.chance(0.2),
   corrupts: random.chance(0.3) ? 0.3 : 0,
   losesAnswers: random.chance(0.4) ? 0.3 : 0,
   ...(random.chance(0.3) && { maxRate: 3 + random.int(5), saysRetryAfter: random.chance(0.5) }),

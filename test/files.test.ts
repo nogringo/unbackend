@@ -575,6 +575,7 @@ describe('other providers', () => {
 
   test('a new key takes the files from the former one, to be able to delete them', async () => {
     const [phone, stranger, disk] = [await open(), await open(), new MemoryStorage()]
+    setRules(A, { failsForStrangers: true })
     setRules(B, { deletesForAll: true })
     const other = await open({ storage: new MemoryStorage(disk) })
     await attach(phone, 'mine', picture('mine'))
@@ -728,16 +729,30 @@ describe('erase', () => {
     expect([server(A).files.size, server(B).files.size]).toEqual([0, 0])
   })
 
-  test('uses every key', async () => {
-    const [first, second] = [generateSecretKey(), generateSecretKey()]
-    const hash = 'a'.repeat(64)
-    const owners = new Set([first, second].map((key) => dataCodec(key).author!))
-    server(A).files.set(hash, { blob: new Uint8Array(1), type: 'a/b', owners, readAt: 0 })
-    const erasure = { keys: [first, second].map(bytesToHex), relays: [], files: [hash], since: 0 }
-    const options = { createCodec: dataCodec, webSocket: FakeSocket.to(relays, online(), random, 100), fetch: fetchFrom(servers, online(), random, 100), now: () => Date.now() }
-    await settle(eraseFilesFrom(A, erasure, options))
+  test.each([
+    ['both keys', [0, 1], {}], ['the last key', [1], {}],
+    ['both keys', [0, 1], { failsForStrangers: true }], ['the first key', [0], { failsForStrangers: true }], ['the last key', [1], { failsForStrangers: true }],
+  ])('uses every key: %s sent it (%j, %j)', async (_, senders, rules) => {
+    setRules(A, rules)
+    const keys = [generateSecretKey(), generateSecretKey()]
+    await settle(eraseFilesFrom(A, ...sentBy(keys, senders.map((i) => keys[i]!))))
     expect(server(A).files.size).toBe(0)
   })
+
+  test('does not take the failure of a server for a deletion', async () => {
+    setRules(A, { failsForStrangers: true, failsOnHead: true })
+    await expect(settle(eraseFilesFrom(A, ...sentBy([generateSecretKey()], [generateSecretKey()])))).rejects.toThrow('You are not an owner of this blob')
+    expect(server(A).files.size).toBe(1)
+  })
+
+  /** What to erase with these keys, once these other ones uploaded it. */
+  const sentBy = (keys: Uint8Array[], senders: Uint8Array[]) => {
+    const hash = 'a'.repeat(64)
+    server(A).files.set(hash, { blob: new Uint8Array(1), type: 'a/b', owners: new Set(senders.map((key) => dataCodec(key).author!)), readAt: 0 })
+    const erasure = { keys: keys.map(bytesToHex), relays: [], files: [hash], since: 0 }
+    const options = { createCodec: dataCodec, webSocket: FakeSocket.to(relays, online(), random, 100), fetch: fetchFrom(servers, online(), random, 100), now: () => Date.now() }
+    return [erasure, options] as const
+  }
 
   test('says which servers are left, and asks them again later', async () => {
     const disk = new MemoryStorage()
