@@ -63,3 +63,58 @@ jobs:
       - run: docker pull --quiet "$STRFRY_IMAGE" && docker pull --quiet "$BLOSSOM_IMAGE"
       - run: npm ci
       - run: npx vitest run --exclude 'test/simulation/**'
+
+  # Not a workflow of its own: people keep real lists there, so it has to wait for the tests.
+  demo:
+    name: Publish the grocery list
+    needs: [test, servers]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url }}
+    env:
+      # Public servers that took encrypted data from unknown keys on 2026-12-28. Few file servers do.
+      VITE_PROVIDERS: >-
+        wss://relay.ditto.pub
+        wss://relay.primal.net
+        wss://relay.nostr.net
+        https://blossom.ditto.pub
+        https://blossom.sector01.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vite build examples/groceries
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: examples/groceries/dist
+
+      # The artifact listing can lag behind the upload (actions/deploy-pages#451). Retry the deploy only: a second upload breaks the lookup.
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait for the artifact listing
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 10
+      - name: Deploy (retry 1)
+        id: deployment_retry_1
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      - name: Wait longer for the artifact listing
+        if: steps.deployment_retry_1.outcome == 'failure'
+        run: sleep 30
+      - name: Deploy (retry 2)
+        id: deployment_retry_2
+        if: steps.deployment_retry_1.outcome == 'failure'
+        uses: actions/deploy-pages@v5

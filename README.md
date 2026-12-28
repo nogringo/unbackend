@@ -41,7 +41,7 @@ const stop = notes.watch((docs) => {
 
 There is no sign-up screen and no API key. The first `open` creates a key on the device, and the app works right away, online or not.
 
-For a complete app, see the [grocery list](examples/groceries/README.md) that several people can share.
+For a complete app, see the [grocery list](examples/groceries/README.md) that several people can share. You can [try it online](https://nogringo.github.io/unbackend/): it keeps its data on public servers, which promise nothing.
 
 ## Coming from Firebase
 
