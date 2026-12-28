@@ -27,7 +27,7 @@ afterEach(async () => {
 
 const servers = [nak('nak', ['--blossom']), reference]
 
-describe.each(servers.filter(({ isAvailable }) => isAvailable))('with $name', (server) => {
+for (const server of servers) describe.skipIf(!server.isAvailable)(`with ${server.name}`, () => {
   const openApp = async (providers: string[]) => {
     const db = await open({ app: 'test', providers, storage: new MemoryStorage() })
     databases.add(db)

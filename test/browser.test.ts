@@ -6,7 +6,7 @@ import puppeteer, { type Browser, type BrowserContext, type Page } from 'puppete
 import { build, type Rolldown } from 'vite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import type * as Unbackend from './browser-entry.js'
-import { canRun, installed } from './browsers.js'
+import { browsers, canRun } from './browsers.js'
 import { freePort, nak, serve, stopServers } from './servers.js'
 import { createSigner } from './signer.js'
 import { FakeFileServer } from './simulation/file-server.js'
@@ -38,7 +38,7 @@ beforeAll(async () => {
 })
 afterAll(() => void server.close())
 
-describe.skipIf(!canRun).each(installed)('in $name', ({ options }) => {
+for (const { name, options, isAvailable } of browsers) describe.skipIf(!isAvailable)(`in ${name}`, () => {
   let browser: Browser
   let device: BrowserContext
   let relay: string

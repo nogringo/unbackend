@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import puppeteer, { type Browser, type BrowserContext, type ElementHandle, type Page } from 'puppeteer-core'
 import { build, preview, type PreviewServer } from 'vite'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import { canRun, installed } from './browsers.js'
+import { browsers, canRun } from './browsers.js'
 import { freePort, nak, serve, stopServers } from './servers.js'
 import { FakeFileServer } from './simulation/file-server.js'
 
@@ -30,7 +30,7 @@ afterAll(async () => {
   if (outDir) await rm(outDir, { recursive: true })
 })
 
-describe.skipIf(!canRun).each(installed)('the example app, in $name', ({ options }) => {
+for (const { name, options, isAvailable } of browsers) describe.skipIf(!isAvailable)(`the example app, in ${name}`, () => {
   let browser: Browser
   let site: PreviewServer
   let address: string

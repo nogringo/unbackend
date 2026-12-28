@@ -53,7 +53,7 @@ const eventually = (check: () => void) => vi.waitFor(check, { timeout: 30_000, i
 
 const servers = [nak('nak, which compares sets of events', ['--negentropy']), nak('nak, which only sends pages', []), strfry]
 
-describe.each(servers.filter(({ isAvailable }) => isAvailable))('with $name', (server) => {
+for (const server of servers) describe.skipIf(!server.isAvailable)(`with ${server.name}`, () => {
   const secretKey = generateSecretKey()
 
   const device = (port: number, { keys = [secretKey], now = Date.now } = {}) => {
