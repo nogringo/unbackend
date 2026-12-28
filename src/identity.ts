@@ -46,15 +46,6 @@ async function signWith(signer: Signer, pubkey: string, template: EventTemplate)
   return event
 }
 
-/** Asks the providers to forget the keys of an app (section 13). */
-export const signDeletion = (signer: Signer, app: string, { pubkey, event }: StoredIdentity, now: number): Promise<PlainEvent> =>
-  signWith(signer, pubkey, {
-    kind: DELETION_KIND,
-    created_at: dateAfter(event.created_at, now),
-    tags: [['a', addressOf(pubkey, app)], ['k', String(DATA_KIND)]],
-    content: '',
-  })
-
 export interface IdentityOptions {
   readonly app: string
   readonly pubkey: string
@@ -124,6 +115,21 @@ export class IdentityKeys implements SyncSource {
 
   export(): StoredIdentity {
     return { pubkey: this.pubkey, event: this.#event!, list: this.#published, read: [...this.#read], seenAt: this.#seenAt }
+  }
+
+  /**
+   * Asks the providers to forget the keys (section 13). Some of them only delete by id, and may hold an older event than others:
+   * each one that this device saw is named.
+   */
+  signDeletion(signer: Signer): Promise<PlainEvent> {
+    const ids = [...this.#read, ...this.#unread.keys()]
+    const latest = Math.max(this.#event!.created_at, ...[...this.#unread.values()].map((event) => event.created_at))
+    return signWith(signer, this.pubkey, {
+      kind: DELETION_KIND,
+      created_at: dateAfter(latest, this.#now()),
+      tags: [...ids.map((id) => ['e', id]), ['a', addressOf(this.pubkey, this.#app)], ['k', String(DATA_KIND)]],
+      content: '',
+    })
   }
 
   /** Takes what another tab did. */

@@ -30,6 +30,8 @@ export interface RelayRules {
   readonly vanishes?: boolean
   /** Refuses what its author deleted, as strfry does. */
   readonly remembersDeletions?: boolean
+  /** Accepts to delete what has a given address, and only deletes what has a given id, as nostr-rs-relay does. */
+  readonly ignoresAddresses?: boolean
   /** Why it refuses an event, if it does. */
   readonly refuses?: (event: NostrEvent) => string | undefined
 }
@@ -116,7 +118,7 @@ export class FakeRelay {
   }
 
   #delete({ pubkey, tags, created_at }: NostrEvent): void {
-    const named = new Set(tags.map(([, value]) => value))
+    const named = new Set(tags.filter(([name]) => name === 'e' || !this.rules.ignoresAddresses).map(([, value]) => value))
     for (const [slot, event] of this.events)
       if (event.pubkey === pubkey && event.created_at <= created_at && (named.has(event.id) || named.has(slot))) this.events.delete(slot)
   }
@@ -125,7 +127,7 @@ export class FakeRelay {
     const { id, kind, pubkey, created_at } = event
     const address = `${kind}:${pubkey}:${tagValue(event, 'd')}`
     return [...this.events.values()].some(
-      (other) => other.kind === DELETION_KIND && other.pubkey === pubkey && other.tags.some(([, value]) => value === id || (value === address && created_at <= other.created_at)),
+      (other) => other.kind === DELETION_KIND && other.pubkey === pubkey && other.tags.some(([, value]) => value === id || (!this.rules.ignoresAddresses && value === address && created_at <= other.created_at)),
     )
   }
 

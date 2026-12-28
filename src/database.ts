@@ -8,7 +8,7 @@ import { eraseFilesFrom, eraseFrom, findErasedKeys, type EraseOptions, type Eras
 import { ClosedError, PendingChangesError, SignerNeededError } from './errors.js'
 import { FileUses, type FileValue } from './file.js'
 import { Files, fileSigner, type FileSigner } from './files.js'
-import { connectIdentity, IdentityKeys, signDeletion, type Signer, type StoredIdentity } from './identity.js'
+import { connectIdentity, IdentityKeys, type Signer, type StoredIdentity } from './identity.js'
 import type { Json, JsonObject } from './json.js'
 import { mergeKeyLists, orderKeys, serializeKeyList } from './key-list.js'
 import { decodeRecoveryCode, encodeRecoveryCode } from './keys.js'
@@ -683,10 +683,10 @@ export class Database {
 
   async #erase({ signer, force = false }: { readonly signer?: Signer; readonly force?: boolean } = {}): Promise<ErasureReport> {
     this.#opened()
-    const { identity } = this.#account
-    const known = signer ?? this.#identity?.keys.signer
+    const identity = this.#identity?.keys
+    const known = signer ?? identity?.signer
     if (identity && !known && !force) throw new SignerNeededError()
-    const deletion = identity && known && (await signDeletion(known, this.#app, identity, this.#now()))
+    const deletion = identity && known && (await identity.signDeletion(known))
     this.#opened()
     const former = [...removedProviders(this.#choice, isRelayUrl).keys(), ...Object.keys(this.#relays)]
     const relays = [...new Set([...this.#identityRelays, ...former])]

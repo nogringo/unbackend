@@ -655,7 +655,7 @@ Then, on each default, current and former provider, and for each data key that c
 
 The device also deletes the documents that it sent with former keys (section 2.2), with steps 2 to 4 only. It MUST NOT send a kind `62` signed by a former key: another device may still use this key, and would lose its data. Such a device sends its documents again.
 
-If an identity is connected, it signs a kind `5` with the `a` tag of the key event, which is sent to the same providers. The device needs the signer for this, or the agreement of the user to leave the key event behind.
+If an identity is connected, it signs a kind `5` with the `a` tag of the key event, and the `e` tag of each key event that the device saw: some providers only delete by id, accept the rest without a word, and may hold an older one. It is sent to the same providers. The device needs the signer for this, or the agreement of the user to leave the key event behind. The device then reads the key event again, and the provider is not done while it shows one that is not dated later than the kind `5`. Some providers only show it to the identity: the device then has to trust their answer.
 
 A provider that cannot be reached, or that keeps the documents, is asked again later, for 30 days, even if the user signs out of a new account on the same device in the meantime.
 

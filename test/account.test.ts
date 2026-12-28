@@ -485,6 +485,74 @@ describe('erasing', () => {
     expect(tablet.status.get()).toMatchObject({ pending: 0, providers: [{ state: 'connected' }] })
   })
 
+  describe('with two key events, on providers that only delete by id', () => {
+    const signer = createSigner()
+    const keyEvents = () => [A, B].map((url) => documents(url).find(({ pubkey }) => pubkey === signer.pubkey))
+    let disk: MemoryStorage
+    const reopen = () => open({ providers: [A, B], storage: new MemoryStorage(disk) })
+
+    /** Two devices that cannot see each other connect the same identity. */
+    beforeEach(async () => {
+      for (const url of [A, B]) setRules(url, { ignoresAddresses: true })
+      for (const [here, elsewhere] of [[A, B], [B, A]] as const) {
+        relay(here).isUp = true
+        relay(elsewhere).stop()
+        disk = new MemoryStorage()
+        const db = await reopen()
+        await settle(db.account.connect(signer))
+        await wait(5)
+        await db.close()
+      }
+      relay(A).isUp = true
+    })
+
+    test('covers one that this device could not read without the signer', async () => {
+      const phone = await reopen()
+      await wait(20)
+      expect(phone.status.get().needsSigner).toBe(true)
+      expect(await settle(phone.account.erase({ signer }))).toEqual({ erased: [A, B], waiting: [] })
+      expect([...documents(A), ...documents(B)]).toEqual([])
+    })
+
+    test('covers an old one that a provider still has', async () => {
+      const [old] = keyEvents()
+      const phone = await reopen()
+      await settle(phone.account.connect(signer))
+      await wait(20)
+      const [current, copy] = keyEvents()
+      expect(copy).toEqual(current)
+      expect(current).not.toEqual(old)
+
+      relay(A).stop()
+      relay(A).events.clear()
+      relay(A).store(old!)
+      expect(await settle(phone.account.erase())).toEqual({ erased: [B], waiting: [{ url: A, reason: 'the connection failed' }] })
+      expect(documents(B)).toEqual([])
+      relay(A).isUp = true
+      await reopen()
+      await wait(20)
+      expect(documents(A)).toEqual([])
+      expect((await disk.read()).has('erasures')).toBe(false)
+    })
+  })
+
+  test('says that a provider keeps a key event, and erases the rest', async () => {
+    setRules(A, { ignoresAddresses: true })
+    const signer = createSigner()
+    const [phone, laptop] = [await open(), await open()]
+    await write(phone, 'n1')
+    await wait(20)
+    await phone.account.restore(await laptop.account.recoveryCode())
+    await settle(phone.account.connect(signer))
+    await wait(20)
+    const [current] = documents(A).filter(({ pubkey }) => pubkey === signer.pubkey)
+    const { kind, tags, content } = current!
+    const unknown = await signer.signEvent({ kind, tags, content, created_at: Math.floor(Date.now() / 1000) })
+    relay(A).store(unknown)
+    expect(await settle(phone.account.erase())).toEqual({ erased: [], waiting: [{ url: A, reason: 'the relay keeps the keys of the identity' }] })
+    expect(documents(A)).toEqual([unknown])
+  })
+
   test('takes the signer of the identity, which can start again', async () => {
     const signer = createSigner()
     const disk = new MemoryStorage()

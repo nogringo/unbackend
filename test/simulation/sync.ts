@@ -27,6 +27,7 @@ export function randomRules(random: Random): RelayRules {
     maxRate: random.pick([2, 10, Infinity, Infinity]),
     saysRetryAfter: random.chance(0.5),
     remembersDeletions: random.chance(0.5),
+    ignoresAddresses: random.chance(0.3),
   }
 }
 

@@ -48,6 +48,7 @@ const RETRY_DELAY = 2_000
 
 /** Resolves once this relay has nothing left. */
 export async function eraseFrom(url: string, { kind = DATA_KIND, keys, formerKeys = [], deletion, since }: Erasure, options: EraseOptions): Promise<void> {
+  let failure: unknown
   for (const [i, key] of [...keys, ...formerKeys].entries()) {
     const connection = await RelayConnection.open(url, options.webSocket)
     const close = () => connection.close()
@@ -56,12 +57,14 @@ export async function eraseFrom(url: string, { kind = DATA_KIND, keys, formerKey
     try {
       const vanishedAt = i < keys.length ? since : undefined
       await eraseKey(connection, url, options.createCodec(hexToBytes(key)), kind, vanishedAt, options.now)
-      if (i === 0 && deletion) await publish(connection, deletion)
+      // The documents of the other keys have to go, even if this does not.
+      if (i === 0 && deletion) await eraseKeyEvent(connection, deletion).catch((error) => (failure = error))
     } finally {
       options.signal?.removeEventListener('abort', close)
       close()
     }
   }
+  if (failure !== undefined) throw failure
 }
 
 /** Resolves once this file server has nothing left, except public files that someone else uploaded too. */
@@ -155,6 +158,21 @@ async function eraseKey(connection: RelayConnection, url: string, codec: Codec, 
     await publish(connection, sign({ kind: DELETION_KIND, created_at, tags: [...tags, ['k', String(kind)]], content: '' }))
   }
   if ((await read()).length > 0) throw new RelayError('error', 'the relay keeps the documents')
+}
+
+async function eraseKeyEvent(connection: RelayConnection, deletion: PlainEvent): Promise<void> {
+  await publish(connection, deletion)
+  const identifier = tagValue(deletion, 'a')!.slice(`${DATA_KIND}:${deletion.pubkey}:`.length)
+  let events: NostrEvent[]
+  try {
+    events = await connection.readAsAuthor(() => connection.request({ kinds: [DATA_KIND], authors: [deletion.pubkey], '#d': [identifier] }))
+  } catch (error) {
+    // Some relays only show it to the identity: nothing more can be known without the signer.
+    if (connection.isOpen && error instanceof RelayError && (error.code === 'auth-required' || error.code === 'restricted')) return
+    throw error
+  }
+  // A later one is not about the keys that are erased.
+  if (events.some(({ created_at }) => created_at <= deletion.created_at)) throw new RelayError('error', 'the relay keeps the keys of the identity')
 }
 
 async function publish(connection: RelayConnection, event: NostrEvent): Promise<void> {
