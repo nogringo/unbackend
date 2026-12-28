@@ -17,12 +17,13 @@ import { createSigner } from './signer.js'
 
 const strfryImage = process.env.STRFRY_IMAGE
 
-/** The defaults, but private data is only shown to its author. Version 1.1.4 ignores this setting. */
+/** The defaults, but private data is only shown to its author (version 1.1.4 ignores this setting), and any limit of open files will do. */
 const strfryConfig = (port: number) => `
 db = "/tmp/db/"
 relay {
   bind = "0.0.0.0"
   port = 7777
+  nofiles = 0
   auth { enabled = true serviceUrl = "ws://localhost:${port}" restrictedReadKinds = "30078" restrictReadToInvolvedPubkey = true }
 }`
 
