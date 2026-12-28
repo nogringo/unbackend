@@ -14,3 +14,12 @@ Part of the tests are simulations: they play random scenarios with several devic
 The tests with a real relay start [nak](https://github.com/fiatjaf/nak) on your machine, and are skipped if it is not installed. With Docker, `STRFRY_IMAGE=ghcr.io/hoytech/strfry:latest npm test` also runs them with [strfry](https://github.com/hoytech/strfry), and `BLOSSOM_IMAGE=ghcr.io/hzrd149/blossom-server:latest npm test` runs those of files with the reference server. The tests in a browser also need `nak`, and use Chrome and Firefox if they are installed, without a window and with an empty profile. No test uses a public server.
 
 The tests read the test vectors from `SPEC.md` itself, so the code and the specification cannot drift apart unnoticed.
+
+## Publishing a version
+
+```sh
+npm version minor # or patch: changes package.json, commits, and creates the tag
+git push --follow-tags
+```
+
+The CI publishes the tag on npm once all the tests pass, those with real servers and browsers included. npm trusts the workflow itself, so there is no token to keep.
