@@ -525,16 +525,22 @@ class Session {
     const names = filters.map((filter) => JSON.stringify(filter))
     this.#unfollow((name) => !names.includes(name))
     const added = filters.filter((_, i) => !this.#followed.has(names[i]!))
+    // Before following: the stored event that comes with a subscription is not worth a comparison.
+    const comparable = new Set(added.filter((filter) => !filter['#d'] && this.#knownTo(filter).length > 0))
+    // Relays that run nostr-rs-relay never answer a limit of 0.
     for (const filter of added)
-      this.#followed.set(JSON.stringify(filter), await connection.follow({ ...filter, limit: 0 }, (event) => this.#receive(event)))
-    for (const filter of added) await this.#readStored(connection, filter)
+      this.#followed.set(JSON.stringify(filter), await connection.follow({ ...filter, limit: 1 }, (event) => this.#receive(event)))
+    for (const filter of added) await this.#readStored(connection, filter, { isComparable: comparable.has(filter) })
   }
 
-  async #readStored(connection: RelayConnection, filter: Filter): Promise<void> {
-    const known = [...this.#channel.known()].filter((event) => matchFilter(filter, event))
-    if (known.length > 0 && this.#memory.canCompare && !filter['#d']) {
+  #knownTo(filter: Filter): NostrEvent[] {
+    return [...this.#channel.known()].filter((event) => matchFilter(filter, event))
+  }
+
+  async #readStored(connection: RelayConnection, filter: Filter, { isComparable }: { isComparable: boolean }): Promise<void> {
+    if (isComparable && this.#memory.canCompare) {
       try {
-        if (await this.#compare(connection, filter, known)) return
+        if (await this.#compare(connection, filter, this.#knownTo(filter))) return
       } catch (error) {
         if (!connection.isOpen || !(error instanceof RelayError) || error.code === 'auth-required') throw error
         if (error.code === 'unsupported') this.#memory.canCompare = false

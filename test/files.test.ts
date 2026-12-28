@@ -199,8 +199,8 @@ describe('a file', () => {
     const laptop = await open()
     await laptop.account.restore(code)
     await wait(60)
-    // A few at the same time, before the first answer.
-    expect(server(A).requests.filter((request) => request.startsWith('GET')).length).toBeLessThan(6)
+    // Three refusals are enough, but two more can be on their way. The last one is the cover.
+    expect(server(A).requests.filter((request) => request.startsWith('GET')).length).toBeLessThanOrEqual(6)
     expect([...server(B).files.keys()]).toEqual([cover.$file.sha256])
     expect(laptop.status.get()).toMatchObject({ pending: 0 })
   })
@@ -251,7 +251,9 @@ describe('a file', () => {
     await phone.close()
     for (const url of [A, B]) server(url).files.clear()
     const failure = settle(laptop.files.get(photo))
-    await expect(failure).rejects.toMatchObject({ isMissing: true, providers: [{ url: A }, { url: B }] })
+    const error = await failure.catch((error) => error)
+    expect(error).toMatchObject({ isMissing: true })
+    expect(error.providers.map(({ url }: { url: string }) => url).sort()).toEqual([A, B])
     await wait(3600)
     await expect(settle(laptop.files.get(photo), 2)).rejects.toThrow(FileUnavailableError)
   })

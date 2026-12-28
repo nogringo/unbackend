@@ -57,6 +57,30 @@ test('an edit reaches the other devices, and the status says when it is safe', a
   expect(relays.map((relay) => documents(relay).length)).toEqual([1, 1])
 })
 
+test('a relay that does not answer a limit of 0 works like the others', async () => {
+  const { device } = network({ ignoresLimitOfZero: true })
+  const [phone, laptop] = [device(), device()]
+  await wait(5)
+  phone.replica.set('notes', 'n1', { a: 1 })
+  await wait(5)
+  expect(phone.sync.status).toEqual({ pending: 0, connection: 'online', providers: [{ url: URL_A, state: 'connected' }] })
+  expect(laptop.replica.get('notes', 'n1')).toEqual({ a: 1 })
+})
+
+test('a new device does not wait for a comparison that would tell it nothing', async () => {
+  const { device, relays } = network({ compares: 'silence' })
+  const first = device()
+  first.replica.set('notes', 'n1', { a: 1 })
+  first.replica.set('notes', 'n2', { a: 2 })
+  await wait(20)
+  first.sync.stop()
+  const { replica, sync } = device()
+  await wait(3)
+  expect(sync.status.providers).toEqual([{ url: URL_A, state: 'connected' }])
+  expect(replica.states('notes')).toHaveLength(2)
+  expect(relays[0].received['NEG-OPEN']).toBeUndefined()
+})
+
 test('quick edits are grouped, but not forever', async () => {
   const { device, relays } = network({})
   const { replica } = device()

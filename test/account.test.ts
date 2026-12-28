@@ -95,7 +95,8 @@ describe('providers', () => {
   })
 
   test('what only a former provider holds is read before it is left', async () => {
-    const [phone, lost] = [await open(), await open()]
+    const network = online()
+    const [phone, lost] = [await open({}, network), await open()]
     await lost.account.restore(await phone.account.recoveryCode())
     await wait(10)
     relay(A).stop()
@@ -105,11 +106,13 @@ describe('providers', () => {
     // The other device did not hear about it, and disappears once its edit is on the only provider that it knows.
     relays.set(B, relay(B))
     relay(B).stop()
+    network.isOnline = false
     relay(A).isUp = true
     await write(lost, 'n2')
     const isSent = () => documents(A).length > 0
     for (let i = 0; i < 6000 && !isSent(); i++) await wait(0.1)
     await lost.close()
+    network.isOnline = true
     relay(B).isUp = true
     await wait(400)
     expect(await ids(phone)).toEqual(['n1', 'n2'])

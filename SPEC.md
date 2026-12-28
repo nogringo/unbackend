@@ -183,7 +183,7 @@ If a merge produces a state above the size limit, the device keeps it, does not 
 
 A device syncs with each provider separately, each time it connects:
 
-1. **Subscribe** to new events, with one request for the documents, `{"kinds": [30078], "authors": ["<data public key>"], "limit": 0}`, and another one for the kind `62`.
+1. **Subscribe** to new events, with one request for the documents, `{"kinds": [30078], "authors": ["<data public key>"], "limit": 1}`, and another one for the kind `62`. The limit is not `0`, because some relays never send `EOSE` for it. The stored event that comes with each request is merged like any other.
 2. **Compare and read.** With a provider that supports [NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md), reconcile the ids of the current events on the filter `{"kinds": [30078], "authors": ["<data public key>"]}` and fetch the missing ones. Otherwise read the whole set (section 8.1). Then read the kind `62`. Merge each event received.
 3. **Write.** For each document, apply the rule of section 7, then send the current event if the provider does not hold it, whichever device signed it. Edits made on this device go first. The rest waits for the random time of section 7.
 

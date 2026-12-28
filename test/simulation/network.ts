@@ -24,6 +24,8 @@ export interface RelayRules {
   readonly ignoresUntil?: boolean
   /** Never says that it sent everything. */
   readonly forgetsEose?: boolean
+  /** The same, but only for a limit of 0, as nostr-rs-relay does. */
+  readonly ignoresLimitOfZero?: boolean
   /** Whether it knows NIP-62. nak and strfry accept the request, and keep everything. */
   readonly vanishes?: boolean
   /** Refuses what its author deleted, as strfry does. */
@@ -85,7 +87,7 @@ export class FakeRelay {
         }
         const matching = isStranger ? [] : this.#matching(socket, filter).slice(0, Math.min(pageSize, filter.limit ?? Infinity))
         for (const event of matching) socket.tell(['EVENT', first, event])
-        if (!this.rules.forgetsEose) socket.tell(['EOSE', first])
+        if (!this.rules.forgetsEose && !(this.rules.ignoresLimitOfZero && filter.limit === 0)) socket.tell(['EOSE', first])
         if (!isStranger) socket.subscriptions.set(first, filter)
         return
       }
