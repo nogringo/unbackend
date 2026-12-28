@@ -1,0 +1,67 @@
+{
+  "name": "unbackend",
+  "version": "0.1.0",
+  "description": "Store, sync and share the data of an app without a backend of its own.",
+  "keywords": [
+    "nostr",
+    "local-first",
+    "offline-first",
+    "sync",
+    "end-to-end-encryption",
+    "encryption",
+    "database",
+    "backendless",
+    "firebase-alternative",
+    "blossom"
+  ],
+  "homepage": "https://github.com/nogringo/unbackend#readme",
+  "bugs": "https://github.com/nogringo/unbackend/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nogringo/unbackend.git"
+  },
+  "license": "MIT",
+  "author": "Nogringo",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "SPEC.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit && tsc -p examples/groceries",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "example": "vite examples/groceries",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
+    "@scure/base": "^2.5.1",
+    "nostr-tools": "^2.27.0"
+  },
+  "devDependencies": {
+    "@fontsource/sansita": "^6.0.1",
+    "@types/node": "^26.6.12",
+    "fake-indexeddb": "^6.2.9",
+    "puppeteer-core": "^26.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
