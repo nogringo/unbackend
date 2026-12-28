@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Builds what would be published.
+      - run: npm pack --dry-run
+
+  servers:
+    name: Real servers and browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NAK_VERSION: v0.23.0
+      NAK_SHA256: 4ed5491b00c7f10cf590c599f5b2295e72cdbfefa167a6be7ca4a0b88b359ffe
+      STRFRY_IMAGE: ghcr.io/hoytech/strfry@sha256:413f3a2fd63034ddda351c9d15b2ab12518d118be1f0799ab8503048b7511c8d
+      BLOSSOM_IMAGE: ghcr.io/hzrd149/blossom-server:6.5.2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install nak
+        run: |
+          curl -fsSL -o nak "https://github.com/fiatjaf/nak/releases/download/$NAK_VERSION/nak-$NAK_VERSION-linux-amd64"
+          echo "$NAK_SHA256  nak" | sha256sum --check
+          sudo install nak /usr/local/bin/nak
+          rm nak
+      # The tests skip what is not installed.
+      - name: Check that nothing will be skipped
+        run: |
+          nak --version
+          /usr/bin/google-chrome --version
+          /usr/bin/firefox --version
+      - run: docker pull --quiet "$STRFRY_IMAGE" && docker pull --quiet "$BLOSSOM_IMAGE"
+      - run: npm ci
+      - run: npx vitest run --exclude 'test/simulation/**'
