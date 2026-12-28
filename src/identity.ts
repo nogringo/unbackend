@@ -87,6 +87,8 @@ export class IdentityKeys implements SyncSource {
   #isPublic = false
   #work: Promise<void> = Promise.resolve()
   #failure: unknown
+  /** The list that the signer refused to publish: asking again for the same one would never end. */
+  #refusedList: string | undefined
 
   constructor({ app, pubkey, signer, stored, entryPoints, now = Date.now }: IdentityOptions) {
     this.#app = app
@@ -250,13 +252,20 @@ export class IdentityKeys implements SyncSource {
 
   async #publish(): Promise<void> {
     const list = serializeKeyList(this.#list)
-    if ((list === this.#published && !this.#isDeleted) || this.#unread.size > 0) return
-    const content = await this.signer!.nip44!.encrypt(this.pubkey, list)
-    const created_at = dateAfter(Math.max(this.#event?.created_at ?? 0, this.#deletedAt), this.#now())
-    const event = await signWith(this.signer!, this.pubkey, { kind: DATA_KIND, created_at, tags: [['d', identifierOf(this.#app)]], content })
+    if ((list === this.#published && !this.#isDeleted) || this.#unread.size > 0 || list === this.#refusedList) return
+    const event = await this.#sign(list).catch((error) => {
+      this.#refusedList = list
+      throw error
+    })
     this.#setEvent(event, list)
     this.onchange?.()
     this.onedit?.()
+  }
+
+  async #sign(list: string): Promise<PlainEvent> {
+    const content = await this.signer!.nip44!.encrypt(this.pubkey, list)
+    const created_at = dateAfter(Math.max(this.#event?.created_at ?? 0, this.#deletedAt), this.#now())
+    return signWith(this.signer!, this.pubkey, { kind: DATA_KIND, created_at, tags: [['d', identifierOf(this.#app)]], content })
   }
 
   #setEvent({ id, pubkey, kind, created_at, tags, content, sig }: PlainEvent, list: string, holder?: string): void {

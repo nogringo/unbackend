@@ -266,6 +266,40 @@ describe('an identity', () => {
     }
   })
 
+  test.each(['encrypt', 'sign'] as const)('a signer that refuses to %s new keys is not asked again and again', async (refused) => {
+    const signer = createSigner()
+    const network = online()
+    relay(B).stop()
+    const phone = await open({ providers: [A, B] }, network)
+    let asked = 0
+    // An endless loop would leave no time for the test to fail.
+    const refuse = () => (++asked < 50 ? Promise.reject(new Error('the user said no')) : new Promise<never>(() => {}))
+    let isRefusing = false
+    const { encrypt, decrypt } = signer.nip44!
+    await settle(phone.account.connect({
+      ...signer,
+      signEvent: (event) => (isRefusing && refused === 'sign' ? refuse() : signer.signEvent(event)),
+      nip44: { decrypt, encrypt: (pubkey, text) => (isRefusing && refused === 'encrypt' ? refuse() : encrypt(pubkey, text)) },
+    }))
+    network.isOnline = false
+    relay(A).stop()
+    relay(B).isUp = true
+    const laptop = await open({ providers: [A, B] })
+    await settle(laptop.account.connect(signer))
+    await laptop.close()
+
+    isRefusing = true
+    relay(A).isUp = true
+    network.isOnline = true
+    await wait(400)
+    expect(asked).toBe(1)
+    expect(phone.status.get().needsSigner).toBe(true)
+    isRefusing = false
+    await settle(phone.account.connect(signer))
+    await wait(20)
+    expect(phone.status.get()).toMatchObject({ pending: 0, needsSigner: false })
+  })
+
   test.each(['refused', 'fooled', 'ignored'] as const)('proves who it is to a relay where strangers are %s', async (strangers) => {
     setRules(A, { strangers })
     const signer = createSigner()

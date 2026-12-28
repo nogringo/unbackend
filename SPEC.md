@@ -601,7 +601,7 @@ If its own key is not in the list, it then moves its data (section 2.2).
 
 Key events are published to the default providers and to the current ones. A connected device keeps the last one, and sends it again to a provider that lost it or joined later: this does not need the signer. It also reads the deletions of the key event (section 13). It MUST NOT send a key event that is not dated after them, and gives a new one a later date.
 
-Changing the list needs the signer, which is not always there. A device that has no signer at hand keeps what it learned and tells the app to connect again in these cases:
+Changing the list needs the signer, which is not always there, and can refuse. A device MUST NOT ask it again on its own for a list that it refused. A device that has no signer at hand, or whose signer refused, keeps what it learned and tells the app to connect again in these cases:
 
 - it received a key event that it did not decrypt yet,
 - its list is not the published one, for instance because a key was erased,
