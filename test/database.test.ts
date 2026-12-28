@@ -42,7 +42,7 @@ async function open(options: Partial<OpenOptions> = {}, network = online()): Pro
 const titles = (snapshots: readonly Snapshot<Note>[]) => snapshots.map(({ data }) => data.title)
 
 describe('documents', () => {
-  test('the example of the README', async () => {
+  test('the example of docs/api.md', async () => {
     const db = await open()
     const notes = db.collection<Note>('notes')
     const note = await notes.add({ title: 'Groceries', body: '' })

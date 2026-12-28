@@ -111,7 +111,7 @@ They hold the files (`https://`). We tried 67 of them. These 14 store encrypted 
 
 Three of them publish how many files they hold, and how many of those came in the last 24 hours: 6,189 out of 12,744 for `blossom.data.haus`, 2,262 out of 3,667 for `blossom.sector01.com`, and 1,530 out of 3,787 for `weft-1.vinney.xyz`. When so much of what a server holds is from today, it is either new or quick to delete. unbackend sends a missing file again, but only while a device that has it is open.
 
-These take pictures only, which is enough for [public files](README.md#public-files): `blossom.primal.net`, `blossom.yakihonne.com`, `blossom.band`, `nostr.media`, `cdn.nostrcheck.me`, `24242.io`, `blossom.nostr.build`, `nostrcheck.me`, `primal.bostr.online`, `node.veeu.me`.
+These take pictures only, which is enough for [public files](docs/api.md#public-files): `blossom.primal.net`, `blossom.yakihonne.com`, `blossom.band`, `nostr.media`, `cdn.nostrcheck.me`, `24242.io`, `blossom.nostr.build`, `nostrcheck.me`, `primal.bostr.online`, `node.veeu.me`.
 
 ## Those that did not work
 

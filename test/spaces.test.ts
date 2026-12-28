@@ -93,7 +93,7 @@ async function share(owner: Database, roles: readonly ('editor' | 'viewer')[], o
 }
 
 describe('a private space', () => {
-  test('the example of the README', async () => {
+  test('the example of docs/api.md', async () => {
     const [db, alice] = [await open(), await open()]
     const family = await db.spaces.create({ name: 'Family' })
     await family.collection('groceries').add({ text: 'Milk' })
