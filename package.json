@@ -1,6 +1,6 @@
 {
   "name": "unbackend",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Store, sync and share the data of an app without a backend of its own.",
   "keywords": [
     "nostr",
