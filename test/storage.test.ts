@@ -115,5 +115,5 @@ test('a database that the browser closed is opened again', async () => {
 })
 
 test('without IndexedDB, the error says what to do', () => {
-  expect(() => new IndexedDbStorage('app')).toThrow('choose another storage')
+  expect(() => new IndexedDbStorage('app')).toThrow('new MemoryStorage()')
 })

@@ -50,7 +50,7 @@ These two providers are on your own machine. [nak](https://github.com/fiatjaf/na
 nak serve --blossom
 ```
 
-The example runs in a web page. In Node, you also have to [choose a storage](docs/api.md#on-the-device).
+The example runs in a web page. In Node, you also have to [choose a storage](docs/api.md#on-the-device), and you can [test everything there](docs/api.md#testing), sharing included.
 
 The [API](docs/api.md) page covers the rest: [conflicts](docs/api.md#conflicts), [files](docs/api.md#files), [sharing](docs/api.md#sharing), [public spaces](docs/api.md#public-spaces), [other devices](docs/api.md#using-the-app-on-another-device), [sync status](docs/api.md#sync-status) and more.
 

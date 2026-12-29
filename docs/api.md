@@ -13,6 +13,7 @@ Everything that your app can do with unbackend. If you are new here, start with 
 - [Sync status](#sync-status)
 - [Changing providers](#changing-providers)
 - [Leaving](#leaving)
+- [Testing](#testing)
 
 ## Opening
 
@@ -337,3 +338,46 @@ const db = await open({
 ```
 
 Opening again starts with a new key and no data.
+
+## Testing
+
+Sync and sharing can be tested in Node, without a browser. Each `open` with its own `MemoryStorage` is another device, and [nak](https://github.com/fiatjaf/nak), version 0.23 or later, plays the providers on your machine:
+
+```sh
+nak serve --blossom < /dev/null
+```
+
+Keep `< /dev/null` when a script starts it, or when it runs in the background: nak can otherwise wait for its input forever, and never start.
+
+```ts
+import { MemoryStorage, open } from 'unbackend'
+
+const providers = ['ws://localhost:10547', 'http://localhost:10547']
+const device = () => open({ app: 'com.example.notes', providers, storage: new MemoryStorage() })
+
+const paul = await device()
+const alice = await device()
+
+const family = await paul.spaces.create({ name: 'Family' })
+const invite = await family.invite({ name: 'Alice', role: 'editor' })
+await family.status.whenSent()
+
+const joined = await alice.spaces.join(invite)
+await joined.collection('groceries').add({ text: 'Bread' })
+
+// Paul receives it a moment later.
+await new Promise<void>((resolve) => {
+  family.collection('groceries').watch((items) => {
+    if (items.some(({ data }) => data.text === 'Bread')) resolve()
+  })
+})
+
+await paul.close()
+await alice.close()
+```
+
+For a second device of the same user, give it the code of the first one: `await phone.account.restore(await laptop.account.recoveryCode())`.
+
+Give your tests a time limit: `whenSent` waits forever if the providers are not running. `db.status.get().providers` then says why.
+
+What needs only one device needs no provider either: `providers: []` keeps everything on the device, files included. Creating a space then throws a `NoProviderError`.

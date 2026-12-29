@@ -8,8 +8,9 @@
     "Give each item of a list its own document instead of an array field: changes are merged field by field, so two devices that edit the same array overwrite each other.",
     "There are no queries: read a collection with all() or watch(), then filter and sort the array you get.",
     "A write resolves once it is safe on the device. Do not block the interface with status.whenSent(), which waits until the network is back: use it before showing an invite or a public address.",
-    "There are no default providers: let the developer choose them, at least two relays and two file servers. For development, `nak serve --blossom` plays both on localhost:10547.",
-    "In Node there is no IndexedDB: pass a storage to open(), such as MemoryStorage for tests.",
+    "There are no default providers: let the developer choose them, at least two relays and two file servers.",
+    "For development, `nak serve --blossom` plays a relay and a file server on localhost:10547. In a script or in the background, run `nak serve --blossom < /dev/null`: otherwise it can wait for its input forever, and never start.",
+    "In Node there is no IndexedDB: pass a storage to open(), such as MemoryStorage for tests. Each open() with its own MemoryStorage is another device, so one script can test sync and sharing.",
     "No server checks anything: do not use unbackend for what needs a referee, such as stock, bookings, unique usernames or leaderboards."
   ]
 }

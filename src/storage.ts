@@ -88,7 +88,7 @@ export class IndexedDbStorage implements DeviceStorage {
   #isClosed = false
 
   constructor(name: string, factory: IDBFactory | undefined = globalThis.indexedDB) {
-    if (!factory) throw new Error('There is no IndexedDB here: choose another storage')
+    if (!factory) throw new Error('There is no IndexedDB here: give a storage to open(), such as new MemoryStorage()')
     this.#name = name
     this.#factory = factory
     if (typeof BroadcastChannel === 'undefined') return

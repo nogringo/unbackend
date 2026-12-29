@@ -35,6 +35,7 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "docs/api.md",
     "SPEC.md"
   ],
   "engines": {
