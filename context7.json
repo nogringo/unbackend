@@ -1,15 +1,15 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "unbackend",
-  "description": "TypeScript library that stores the data and files of an app on the device, encrypts them, syncs them between the devices of each user and shares them between users, through interchangeable Nostr relays and Blossom servers instead of a backend.",
+  "description": "TypeScript library that stores the data and files of an app on the device, encrypts them, syncs them between the devices of each user and shares them between users, through interchangeable servers that anyone can run instead of a backend.",
   "excludeFolders": ["test"],
   "excludeFiles": ["SPEC.md", "PROVIDERS.md", "CONTRIBUTING.md", "index.html"],
   "rules": [
     "Give each item of a list its own document instead of an array field: changes are merged field by field, so two devices that edit the same array overwrite each other.",
     "There are no queries: read a collection with all() or watch(), then filter and sort the array you get.",
     "A write resolves once it is safe on the device. Do not block the interface with status.whenSent(), which waits until the network is back: use it before showing an invite or a public address.",
-    "There are no default providers: let the developer choose them, at least two relays and two file servers.",
-    "For development, `nak serve --blossom` plays a relay and a file server on localhost:10547. In a script or in the background, run `nak serve --blossom < /dev/null`: otherwise it can wait for its input forever, and never start.",
+    "There are no default providers: let the developer choose them, at least two `wss://` ones for the data and two `https://` ones for the files.",
+    "For development, `nak serve --blossom` plays both sorts of providers on localhost:10547, `ws://` for the data and `http://` for the files. In a script or in the background, run `nak serve --blossom < /dev/null`: otherwise it can wait for its input forever, and never start.",
     "In Node there is no IndexedDB: pass a storage to open(), such as MemoryStorage for tests. Each open() with its own MemoryStorage is another device, so one script can test sync and sharing.",
     "No server checks anything: do not use unbackend for what needs a referee, such as stock, bookings, unique usernames or leaderboards."
   ]

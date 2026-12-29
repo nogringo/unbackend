@@ -54,4 +54,3 @@ To start your own app from this one, copy the folder, install `unbackend`, `vite
 
 - Everyone who is invited can edit. unbackend also has viewers.
 - Lists are private. unbackend also has public spaces.
-- There is no Nostr identity: a recovery code is enough here.

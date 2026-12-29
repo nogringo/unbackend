@@ -17,6 +17,23 @@ providers: [
 ]
 ```
 
+## What makes a good one
+
+If you look elsewhere or run your own, this is what to check.
+
+A `wss://` provider is a [Nostr](https://github.com/nostr-protocol/nips) relay. A good one for unbackend:
+
+- accepts events of kinds 30078 and 30079 from keys it does not know,
+- keeps them: some public relays delete them after a few weeks,
+- sends at least 100 events per request,
+- supports fast comparison ([NIP-77](https://github.com/nostr-protocol/nips/blob/master/77.md)) and full erasure ([NIP-62](https://github.com/nostr-protocol/nips/blob/master/62.md)).
+
+An `https://` provider is a [Blossom](https://github.com/hzrd149/blossom) server. A good one for unbackend:
+
+- accepts files of any type from keys it does not know. Several public servers only take images: they work for public pictures, not for encrypted files.
+- keeps them. The [reference server](https://github.com/hzrd149/blossom-server), unless its owner changes the settings, deletes what nobody asked for during a week. unbackend asks for each file every three days, but only while your app is open somewhere.
+- lets web pages upload and delete, and not only read.
+
 ## Relays
 
 They hold the data (`wss://`). We tried 138 of them, and these 58 passed everything: store a private space, let a second person join and write, bring everything back on a new device, and erase it.

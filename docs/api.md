@@ -14,6 +14,7 @@ Everything that your app can do with unbackend. If you are new here, start with 
 - [Changing providers](#changing-providers)
 - [Leaving](#leaving)
 - [Testing](#testing)
+- [Users with a Nostr identity](#users-with-a-nostr-identity), optional
 
 ## Opening
 
@@ -31,7 +32,7 @@ const db = await open({
 })
 ```
 
-`app` identifies your app on the device, and in the identities of its users. `providers` are the servers it starts with: see [how to choose them](../README.md#choosing-providers). There are two more options: [`storage`](#on-the-device) and [`onclose`](#leaving).
+`app` identifies your app on the device. `providers` are the servers it starts with: see [how to choose them](../README.md#choosing-providers). There are two more options: [`storage`](#on-the-device) and [`onclose`](#leaving).
 
 ## Documents
 
@@ -229,18 +230,6 @@ What the second device already held is merged, not replaced.
 
 The code is the only way back if the user loses all their devices, and nobody can reset it. Show it early, and let the user save it in their password manager.
 
-Users who already have a Nostr identity can connect their signer instead, and need no code:
-
-```ts
-await db.account.connect(window.nostr)
-```
-
-Any object with the methods of a browser extension ([NIP-07](https://github.com/nostr-protocol/nips/blob/master/07.md)) works, as long as it can encrypt with NIP-44. The signer is asked when the user connects, not for every change: the data has its own key, and the identity only keeps a copy of it.
-
-`connect` fails if the user refuses or if none of your default providers can be reached, and then nothing changes. What the device already held is merged, as with a code. `db.account.identity()` gives the public key of the connected identity, or `null`.
-
-On rare occasions, the signer is needed again, for instance when two devices connected the same identity while they could not see each other. `needsSigner` is then `true` in the [status](#sync-status): show a button that calls `connect` again.
-
 ## On the device
 
 The data and its key are kept in IndexedDB. Your app can be open in several tabs: they share the same data, and see each other's changes at once.
@@ -267,11 +256,10 @@ To keep the data somewhere else, implement the `DeviceStorage` interface.
 ## Sync status
 
 ```ts
-db.status.watch(({ connection, pending, providers, needsSigner }) => {
+db.status.watch(({ connection, pending, providers }) => {
   // connection: 'online' | 'connecting' | 'offline' | 'idle'
   // pending: changes that no provider holds yet, spaces included
   // providers: [{ url, state: 'connected' | 'offline' | 'refused', reason }]
-  // needsSigner: call account.connect again
 })
 
 await db.status.whenSent() // returns once nothing is pending
@@ -281,10 +269,10 @@ await db.status.whenSent() // returns once nothing is pending
 
 | `connection` | Meaning |
 |---|---|
-| `online` | At least one relay works |
-| `connecting` | No relay has answered yet |
-| `offline` | No relay works. unbackend goes on trying |
-| `idle` | There is nothing to connect to: no relay was given, or a visitor is not reading anything |
+| `online` | At least one provider of data works |
+| `connecting` | No provider of data has answered yet |
+| `offline` | No provider of data works. unbackend goes on trying |
+| `idle` | There is nothing to connect to: no provider of data was given, or a visitor is not reading anything |
 
 `pending` counts what your users did: each document and each file is one change, however many times it was edited. Creating a space, inviting people and managing them is one more, until the providers know about it.
 
@@ -324,8 +312,6 @@ const { erased, waiting } = await db.account.erase()
 The spaces that the user owns are erased too, since nobody could manage them any more. Those of others stay, with what the user wrote there.
 
 The device asks the providers in `waiting` again while your app is open, for 30 days. A provider can still keep a copy without saying so, and a device that can only reach one that missed the request brings the data back.
-
-If an identity is connected, its signer must agree. After a restart, pass it: `erase({ signer: window.nostr })`. Without it, `erase` throws a `SignerNeededError`. `erase({ force: true })` goes ahead, and leaves the encrypted copy of the key behind.
 
 After `signOut` or `erase`, `db` is closed, and `onclose` is called in every tab where the app is open. After an `erase`, it is also called on the other devices:
 
@@ -381,3 +367,21 @@ For a second device of the same user, give it the code of the first one: `await 
 Give your tests a time limit: `whenSent` waits forever if the providers are not running. `db.status.get().providers` then says why.
 
 What needs only one device needs no provider either: `providers: []` keeps everything on the device, files included. Creating a space then throws a `NoProviderError`.
+
+## Users with a Nostr identity
+
+You can skip this section: every app works without it. [Nostr](https://github.com/nostr-protocol/nips) is the protocol that unbackend is built on, and some people already have an identity there, with a signer that keeps its key. They can connect it, and then need no recovery code:
+
+```ts
+await db.account.connect(window.nostr)
+```
+
+Any object with the methods of a browser extension ([NIP-07](https://github.com/nostr-protocol/nips/blob/master/07.md)) works, as long as it can encrypt with NIP-44. The signer is asked when the user connects, not for every change: the data has its own key, and the identity only keeps a copy of it, under the `app` that you gave to `open`.
+
+`connect` fails if the user refuses or if none of your default providers can be reached, and then nothing changes. What the device already held is merged, as with a code. `db.account.identity()` gives the public key of the connected identity, or `null`.
+
+On rare occasions, the signer is needed again, for instance when two devices connected the same identity while they could not see each other. `needsSigner` is then `true` in the [status](#sync-status): show a button that calls `connect` again.
+
+To [erase](#leaving) the account, the signer must agree. After a restart, pass it: `erase({ signer: window.nostr })`. Without it, `erase` throws a `SignerNeededError`. `erase({ force: true })` goes ahead, and leaves the encrypted copy of the key behind.
+
+An `nsec`, the secret key of a Nostr identity, is not a recovery code, and `restore` refuses it.
