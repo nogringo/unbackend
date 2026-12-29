@@ -2,7 +2,7 @@ import { hkdf } from '@noble/hashes/hkdf.js'
 import { hmac } from '@noble/hashes/hmac.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { bytesToHex, concatBytes, utf8ToBytes } from '@noble/hashes/utils.js'
-import * as nip19 from 'nostr-tools/nip19'
+import { decodeCode, encodeCode } from './bech32.js'
 
 export const isHexKey = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
 
@@ -17,10 +17,13 @@ export const derivePublicFileKey = (secretKey: Uint8Array): Uint8Array => derive
 export const documentAddress = (addressKey: Uint8Array, collection: string, id: string): string =>
   bytesToHex(hmac(sha256, addressKey, concatBytes(utf8ToBytes(collection), new Uint8Array(1), utf8ToBytes(id))))
 
-export const encodeRecoveryCode = (secretKey: Uint8Array): string => nip19.nsecEncode(secretKey)
+const RECOVERY_CODE = 'unbackendkey'
 
+export const encodeRecoveryCode = (secretKey: Uint8Array): string => encodeCode(RECOVERY_CODE, secretKey)
+
+/** Refuses an `nsec`: the key of an identity must never become a data key (section 2.1). */
 export function decodeRecoveryCode(code: string): Uint8Array {
-  const decoded = nip19.decode(code.trim() as `nsec1${string}`)
-  if (decoded.type !== 'nsec') throw new TypeError('This is not a recovery code')
-  return decoded.data
+  const secretKey = decodeCode(RECOVERY_CODE, code)
+  if (secretKey?.length !== 32) throw new TypeError('This is not a recovery code')
+  return secretKey
 }

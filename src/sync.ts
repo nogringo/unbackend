@@ -478,7 +478,7 @@ class Session {
     if (!this.isReady || this.#isClosed) return
     if (this.isStranger) {
       if (this.#getUse().isLast) this.#events.onfinished()
-      else this.#events.onstate('refused', 'auth-required: the relay did not get a proof of who we are')
+      else this.#events.onstate('refused', 'auth-required: the server did not get a proof of who we are')
       return
     }
     if (this.#request !== 'all') this.#request = onlyEdited ? 'edited' : 'all'

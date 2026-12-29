@@ -10,6 +10,6 @@ export function normalizeProviderUrl(url: string): string {
 }
 
 export function normalizeRelayUrl(url: string): string {
-  if (!isRelayUrl(url)) throw new TypeError(`${url} is not the address of a relay`)
+  if (!isRelayUrl(url)) throw new TypeError(`${url} is not the address of a provider of data`)
   return normalizeProviderUrl(url)
 }

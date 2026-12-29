@@ -131,7 +131,7 @@ describe('nothing is written before everything was read', () => {
     const { sync } = device({ replica: edited() })
     await wait(600)
     expect(relays[0].received.EVENT).toBeUndefined()
-    expect(sync.status).toMatchObject({ pending: 1, providers: [{ state: 'offline', reason: 'the relay does not answer' }] })
+    expect(sync.status).toMatchObject({ pending: 1, providers: [{ state: 'offline', reason: 'the server does not answer' }] })
   })
 
   test('when the relay cannot page', async () => {
@@ -145,7 +145,7 @@ describe('nothing is written before everything was read', () => {
     const { sync } = device({ replica: edited(), urls: [URL_A] })
     await wait(600)
     expect(relays[0].received.EVENT).toBeUndefined()
-    expect(sync.status.providers[0]).toMatchObject({ state: 'offline', reason: 'the relay ignores "until"' })
+    expect(sync.status.providers[0]).toMatchObject({ state: 'offline', reason: 'the server ignores "until"' })
   })
 
   test.each([[100, 200], [100, 101], [500, 500], [40, 200]])('when pages of %i cannot show the %i events of one second', async (pageSize, count) => {

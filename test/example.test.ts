@@ -168,7 +168,7 @@ for (const { name, options, isAvailable } of browsers) describe.skipIf(!isAvaila
 
     const laptop = await openDevice()
     await press(laptop, 'You have a list on another device?')
-    await laptop.locator('dialog input[placeholder^=nsec]').fill(code)
+    await laptop.locator('dialog input[placeholder^=unbackendkey]').fill(code)
     await press(laptop, 'Open')
     await shows(laptop, ['Milk'])
     await laptop.click('#title')

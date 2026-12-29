@@ -1,9 +1,12 @@
+import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js'
 import { base64urlnopad, utf8 } from '@scure/base'
-import * as nip19 from 'nostr-tools/nip19'
+import { decodeCode, encodeCode } from './bech32.js'
 import { isObject, parseJson } from './json.js'
 import { isHexKey } from './keys.js'
-import { SPACE_KIND } from './nostr.js'
 import { isRelayUrl } from './url.js'
+
+const SPACE_ADDRESS = 'unbackendspace'
+const ADDRESS_VERSION = 1
 
 export interface Invite {
   readonly owner: string
@@ -34,20 +37,17 @@ export function decodeInvite(invite: string): Invite {
   return { owner, seat, providers }
 }
 
+/** As in section 10.8. */
 export function encodeSpaceAddress({ owner, providers }: PublicSpaceAddress): string {
   const relays = providers.filter(isRelayUrl)
-  if (relays.length === 0) throw new TypeError('The address of a public space needs a relay')
-  return nip19.naddrEncode({ kind: SPACE_KIND, pubkey: owner, identifier: '', relays })
+  if (relays.length === 0) throw new TypeError('The address of a public space needs a provider of data')
+  return encodeCode(SPACE_ADDRESS, concatBytes(Uint8Array.of(ADDRESS_VERSION), hexToBytes(owner), utf8ToBytes(relays.join(' '))))
 }
 
 export function decodeSpaceAddress(address: string): PublicSpaceAddress {
-  const mistake = new TypeError('This is not the address of a public space')
-  let decoded: ReturnType<typeof nip19.decode>
-  try {
-    decoded = nip19.decode(address.trim())
-  } catch {
-    throw mistake
-  }
-  if (decoded.type !== 'naddr' || decoded.data.kind !== SPACE_KIND || decoded.data.identifier !== '') throw mistake
-  return { owner: decoded.data.pubkey, providers: decoded.data.relays ?? [] }
+  const bytes = decodeCode(SPACE_ADDRESS, address)
+  if (bytes && bytes[0]! > ADDRESS_VERSION) throw new TypeError('This address needs a later version')
+  const providers = bytes ? new TextDecoder().decode(bytes.subarray(33)).split(' ') : []
+  if (bytes?.[0] !== ADDRESS_VERSION || !providers.every(isRelayUrl)) throw new TypeError('This is not the address of a public space')
+  return { owner: bytesToHex(bytes.subarray(1, 33)), providers }
 }

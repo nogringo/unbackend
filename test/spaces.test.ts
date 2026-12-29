@@ -966,7 +966,9 @@ describe('a public space', () => {
     expect(JSON.stringify(shared(A))).not.toContain('Alice')
     expect(await alice.spaces.open(blog.address!)).toBe(joined)
     await expect(blog.invite({ role: 'viewer' })).rejects.toThrow('already read')
-    await expect(visitor.spaces.open('nothing')).rejects.toThrow('not the address of a public space')
+    for (const wrong of ['nothing', blog.address!.slice(0, -1), await visitor.account.recoveryCode()]) {
+      await expect(visitor.spaces.open(wrong)).rejects.toThrow('not the address of a public space')
+    }
   })
 
   test('refuses files whose key everyone could read', async () => {

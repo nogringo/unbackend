@@ -36,7 +36,7 @@ export type CloseReason = 'signed-out' | 'erased'
 export interface OpenOptions {
   /** Identifies the app on the device and in the identities of its users, for instance `com.example.notes`. */
   readonly app: string
-  /** Addresses of relays (`wss://`) and of file servers (`https://`). */
+  /** Addresses of servers: `wss://` for the data, `https://` for the files. */
   readonly providers: readonly string[]
   /** Kept in IndexedDB unless another storage is given. */
   readonly storage?: DeviceStorage
@@ -138,7 +138,7 @@ export class Database {
   }
   readonly providers = {
     get: (): string[] => chooseProviders(this.#choice, this.#defaults),
-    /** Replaces the providers, on all the devices of the user. Without any relay, or file server, those of the app are used. */
+    /** Replaces the providers, on all the devices of the user. Without any for the data, or for the files, those of the app are used. */
     set: (urls: readonly string[]): Promise<void> => this.#setProviders(urls),
   }
   readonly files = {

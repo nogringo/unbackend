@@ -157,7 +157,7 @@ async function eraseKey(connection: RelayConnection, url: string, codec: Codec, 
     const tags = part.flatMap((event) => [['e', event.id], ['a', `${event.kind}:${event.pubkey}:${tagValue(event, 'd')}`]])
     await publish(connection, sign({ kind: DELETION_KIND, created_at, tags: [...tags, ['k', String(kind)]], content: '' }))
   }
-  if ((await read()).length > 0) throw new RelayError('error', 'the relay keeps the documents')
+  if ((await read()).length > 0) throw new RelayError('error', 'the server keeps the documents')
 }
 
 async function eraseKeyEvent(connection: RelayConnection, deletion: PlainEvent): Promise<void> {
@@ -172,7 +172,7 @@ async function eraseKeyEvent(connection: RelayConnection, deletion: PlainEvent):
     throw error
   }
   // A later one is not about the keys that are erased.
-  if (events.some(({ created_at }) => created_at <= deletion.created_at)) throw new RelayError('error', 'the relay keeps the keys of the identity')
+  if (events.some(({ created_at }) => created_at <= deletion.created_at)) throw new RelayError('error', 'the server keeps the keys of the identity')
 }
 
 async function publish(connection: RelayConnection, event: NostrEvent): Promise<void> {

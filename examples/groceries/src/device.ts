@@ -1,7 +1,8 @@
 import { PendingChangesError, type Database } from 'unbackend'
 import { action, copyable, h, sheet } from './dom.js'
 
-const CODE_SHOWN = 'groceries.code-shown'
+// Not `groceries.code-shown`, which is about the codes of version 0.1: they do not work any more.
+const CODE_SHOWN = 'groceries.recovery-code-shown'
 export const hasBackup = () => localStorage.getItem(CODE_SHOWN) !== null
 
 export const changes = (count: number): string => (count === 1 ? '1 change' : `${count} changes`)
@@ -16,7 +17,7 @@ export function openDevice(db: Database): void {
       code.lastElementChild!.replaceWith(copyable('Your code', text))
     }))
 
-  const field = h('input', { required: true, placeholder: 'nsec1...', autocomplete: 'off', ariaLabel: 'Code of your other device' })
+  const field = h('input', { required: true, placeholder: 'unbackendkey1...', autocomplete: 'off', ariaLabel: 'Code of your other device' })
   const problem = h('p', { className: 'problem', role: 'alert' })
   const restore = h('form', { className: 'pair' }, field, h('button', { className: 'main', textContent: 'Open' }))
   restore.onsubmit = async (event) => {
@@ -26,7 +27,7 @@ export function openDevice(db: Database): void {
       localStorage.setItem(CODE_SHOWN, 'yes')
       dialog.close()
     } catch {
-      problem.textContent = 'This is not a complete code. It starts with nsec1.'
+      problem.textContent = 'This is not a complete code. It starts with unbackendkey1.'
     }
   }
 

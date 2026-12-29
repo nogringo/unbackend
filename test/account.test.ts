@@ -583,7 +583,7 @@ describe('erasing', () => {
     const { kind, tags, content } = current!
     const unknown = await signer.signEvent({ kind, tags, content, created_at: Math.floor(Date.now() / 1000) })
     relay(A).store(unknown)
-    expect(await settle(phone.account.erase())).toEqual({ erased: [], waiting: [{ url: A, reason: 'the relay keeps the keys of the identity' }] })
+    expect(await settle(phone.account.erase())).toEqual({ erased: [], waiting: [{ url: A, reason: 'the server keeps the keys of the identity' }] })
     expect(documents(A)).toEqual([unknown])
   })
 

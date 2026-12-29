@@ -101,7 +101,7 @@ export class RelayConnection {
         socket.close()
         reject(error)
       }
-      const timer = setTimeout(() => fail(new RelayError('timeout', 'the relay does not answer')), TIMEOUT)
+      const timer = setTimeout(() => fail(new RelayError('timeout', 'the server does not answer')), TIMEOUT)
       socket.onerror = () => fail(new RelayError('closed', 'the connection failed'))
       socket.onclose = () => fail(new RelayError('closed', 'the connection failed'))
       socket.onopen = () => {
@@ -186,7 +186,7 @@ export class RelayConnection {
       const page = await this.request({ ...filter, limit: PAGE_SIZE, ...(until !== undefined && { until }) })
       if (page.length === 0) return
       if (isOver) fail()
-      if (page.some((event) => event.created_at > (until ?? Infinity))) throw new RelayError('error', 'the relay ignores "until"')
+      if (page.some((event) => event.created_at > (until ?? Infinity))) throw new RelayError('error', 'the server ignores "until"')
       largestPage = Math.max(largestPage, page.length)
       const oldest = Math.min(...page.map((event) => event.created_at))
       let hasNew = false
@@ -234,7 +234,7 @@ export class RelayConnection {
         if (!this.#isOpen || this.#challenge === this.#answeredChallenge) throw error
       }
     }
-    throw new RelayError('auth-required', 'the relay keeps asking for authentication')
+    throw new RelayError('auth-required', 'the server keeps asking for authentication')
   }
 
   /** Compares sets of events without transferring them (NIP-77). */
@@ -256,7 +256,7 @@ export class RelayConnection {
       }
       const wait = (delay: number) => {
         clearTimeout(timer)
-        timer = setTimeout(() => settle(() => reject(new RelayError('unsupported', 'the relay does not compare'))), delay)
+        timer = setTimeout(() => settle(() => reject(new RelayError('unsupported', 'the server does not compare'))), delay)
       }
       this.#reconciliations.set(id, {
         onerror: (error) => settle(() => reject(error)),
@@ -294,7 +294,7 @@ export class RelayConnection {
     let timer: ReturnType<typeof setTimeout> | undefined
     const wait = () => {
       clearTimeout(timer)
-      timer = setTimeout(() => this.close('the relay does not answer'), TIMEOUT)
+      timer = setTimeout(() => this.close('the server does not answer'), TIMEOUT)
     }
     let isStored = true
     this.#subscriptions.set(id, {
@@ -326,7 +326,7 @@ export class RelayConnection {
   #ask(message: readonly unknown[], id: string): Promise<Answer> {
     if (!this.#isOpen) return Promise.reject(this.#closed())
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => this.close('the relay does not answer'), TIMEOUT)
+      const timer = setTimeout(() => this.close('the server does not answer'), TIMEOUT)
       const settle = <T>(action: (value: T) => void) => (value: T) => {
         clearTimeout(timer)
         this.#answers.delete(id)

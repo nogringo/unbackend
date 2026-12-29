@@ -27,7 +27,7 @@ A data key is a random secp256k1 key pair. It MUST NOT be used by two apps, and 
 
 A device creates a data key the first time the app opens, without network and without asking the user.
 
-The **recovery code** is the secret key encoded as `nsec` ([NIP-19](https://github.com/nostr-protocol/nips/blob/master/19.md)).
+The **recovery code** is the secret key encoded in Bech32m ([BIP-350](https://github.com/bitcoin/bips/blob/master/bip-0350.mediawiki)) with the prefix `unbackendkey`. It is not an `nsec`, so that nobody mistakes it for an identity. For the same reason, an implementation MUST refuse an `nsec` where it expects a recovery code: the user would be giving the key of their identity to one app.
 
 ### 2.2 Changing data key
 
@@ -552,7 +552,13 @@ Every seat other than that of the owner is an editor. The names of the members s
 
 **Files** MUST be public files. The key of an encrypted one would be readable in the document.
 
-**The address** of the space is the `naddr` ([NIP-19](https://github.com/nostr-protocol/nips/blob/master/19.md)) of its space event, with an empty identifier and at least one relay.
+**The address** of the space is encoded in Bech32m, like the recovery code (section 2.1), with the prefix `unbackendspace` and without the limit of 90 characters. It contains:
+
+| Bytes | Content |
+|---|---|
+| 1 | Version of this format, `1` |
+| 2 to 33 | Owner public key |
+| 34 and later | URLs of the relays, at least one, in UTF-8 and separated by a space |
 
 **A visitor** has no seat and reads as follows:
 
@@ -674,7 +680,7 @@ To erase a space, the owner does the same with the owner key and every seat key,
 
 An event whose `v` is greater than what an implementation supports MUST NOT be replaced. The implementation keeps local edits to this document, does not publish them, and tells the app that an update is needed.
 
-The same goes for a space event, a key event and an invite.
+The same goes for a space event, a key event, an invite and the address of a public space.
 
 Any change to the members of a state, to the merge rules, to addresses, to files or to spaces requires a new version.
 
@@ -701,11 +707,10 @@ Any change to the members of a state, to the merge rules, to addresses, to files
 1. **Stolen device.** Spaces can replace their keys, a data key cannot. What should happen?
 2. **Growth.** Deleted documents, removed fields and removed members leave a small trace forever. Is there a safe moment to drop it?
 3. **Partial sync.** Every device holds every document. Does an app need to load one collection only, at the cost of telling providers which documents belong together?
-4. **Recovery code.** `nsec` works everywhere, but a user may paste it into a Nostr client and mistake it for an identity. Is a distinct prefix worth it?
-5. **Event kind.** `30079` is unused today, and has to be registered. Will public relays keep it as they keep `30078`?
-6. **Several owners.** Sharing the owner key is possible but cannot be undone. Is there a better way?
-7. **Open writing.** Strangers could each write in a public space of their own, and apps could gather the documents that answer each other. How would an app find them, and handle spam?
-8. **Review.** Spaces combine standard encryption in a new way. They need an outside review before anyone relies on them.
+4. **Event kind.** `30079` is unused today, and has to be registered. Will public relays keep it as they keep `30078`?
+5. **Several owners.** Sharing the owner key is possible but cannot be undone. Is there a better way?
+6. **Open writing.** Strangers could each write in a public space of their own, and apps could gather the documents that answer each other. How would an app find them, and handle spam?
+7. **Review.** Spaces combine standard encryption in a new way. They need an outside review before anyone relies on them.
 
 ## Appendix: test vectors
 
@@ -714,7 +719,7 @@ Any change to the members of a state, to the merge rules, to addresses, to files
 | Name | Value |
 |---|---|
 | Secret key | `b7e151628aed2a6abf7158809cf4f3c762e7160f38b4da56a784d9045190cfef` |
-| Recovery code | `nsec1kls4zc52a54x40m3tzqfea8nca3ww9s08z6d5448snvsg5vselhsjv8uxn` |
+| Recovery code | `unbackendkey1kls4zc52a54x40m3tzqfea8nca3ww9s08z6d5448snvsg5vselhs60cdjg` |
 | Public key | `dff1d77f2a671c5f36183726db2341be58feae1da2deced843240f7b502ba659` |
 | Address key | `854af114f95a416948191e4c9205241619955d3d1d79d5a5f15c1309ae385e0a` |
 | Address of `notes`, `k3f9` | `2f502b9b8658e77b2c8d6d0bd3ee6368126036d8b940b9e0bd4bad98ba536d15` |
@@ -800,7 +805,7 @@ eyJ2IjoxLCJvd25lciI6ImRmZjFkNzdmMmE2NzFjNWYzNjE4MzcyNmRiMjM0MWJlNThmZWFlMWRhMmRl
 For the owner `dff1d77f2a671c5f36183726db2341be58feae1da2deced843240f7b502ba659` and the relay `wss://one.example.com`:
 
 ```text
-naddr1qqqqz9thwden5te0dahx2tn90psk6urvv5hxxmmdqgsdluwh0u4xw8zlxcvrwfkmydqmuk874cw69hkwmppjgrmm2q46vkgrqsqqqatlyml3tg
+unbackendspace1q80lr4ml9fn3chekrqmjdkergxl93l4wrk3dankcgvjq776s9wn9jamnwvaz7tm0dejjuetcv9khqmr99e3k7mg7jzkj2
 ```
 
 ### Event of a public space

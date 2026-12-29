@@ -198,7 +198,7 @@ A blog, a catalogue or the public settings of your app can be read by anyone, wi
 const blog = await db.spaces.create({ name: 'My blog', public: true })
 await blog.collection('posts').doc('hello').set({ title: 'Hello' })
 
-blog.address // "naddr1...", to put in your app or in a link
+blog.address // "unbackendspace1...", to put in your app or in a link
 ```
 
 A visitor opens the address:
@@ -221,7 +221,7 @@ Visitors download only what they read, and keep a copy for when they are offline
 ## Using the app on another device
 
 ```ts
-const code = await db.account.recoveryCode() // "nsec1..."
+const code = await db.account.recoveryCode() // "unbackendkey1..."
 await db.account.restore(code)               // on the other device
 ```
 

@@ -1,7 +1,8 @@
-import { bytesToHex, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js'
+import { bytesToHex, concatBytes, hexToBytes, utf8ToBytes } from '@noble/hashes/utils.js'
 import * as nip44 from 'nostr-tools/nip44'
 import { finalizeEvent, getPublicKey } from 'nostr-tools/pure'
 import { describe, expect, test } from 'vitest'
+import { encodeCode } from '../src/bech32.js'
 import { dataCodec } from '../src/codec.js'
 import { encryptFile, openFile, publicFile, readFileValue } from '../src/file.js'
 import { decodeInvite, decodeSpaceAddress, encodeInvite, encodeSpaceAddress } from '../src/invite.js'
@@ -115,6 +116,13 @@ test('address of a public space', () => {
   const [address] = vectors('Address of a public space').blocks as [string]
   expect(encodeSpaceAddress({ ...space, providers: [...space.providers, 'https://files.example.com'] })).toBe(address)
   expect(decodeSpaceAddress(address)).toEqual(space)
+  const several = { ...space, providers: ['wss://one.example.com', 'ws://localhost:10547'] }
+  expect(decodeSpaceAddress(encodeSpaceAddress(several))).toEqual(several)
+  const encode = (...bytes: Uint8Array[]) => encodeCode('unbackendspace', concatBytes(...bytes))
+  expect(() => decodeSpaceAddress(encode(Uint8Array.of(2)))).toThrow('later version')
+  for (const providers of ['', 'wss://one.example.com ', 'https://files.example.com']) {
+    expect(() => decodeSpaceAddress(encode(Uint8Array.of(1), hexToBytes(space.owner), utf8ToBytes(providers)))).toThrow('not the address')
+  }
 })
 
 test('event of a public space', () => {

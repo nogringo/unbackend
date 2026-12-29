@@ -1,3 +1,4 @@
+import { nsecEncode } from 'nostr-tools/nip19'
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
 import { open as openDatabase, type Database, type OpenOptions } from '../src/database.js'
@@ -229,7 +230,16 @@ describe('the account', () => {
     expect(await laptop.account.recoveryCode()).toBe(await phone.account.recoveryCode())
     await wait(20)
     for (const db of [phone, laptop]) expect(titles(await db.collection<Note>('notes').all()).sort()).toEqual(['laptop', 'phone'])
-    await expect(laptop.account.restore('nsec1wrong')).rejects.toThrow()
+  })
+
+  test('refuses a code with a mistake, and the key of a Nostr identity', async () => {
+    const db = await open()
+    const code = await db.account.recoveryCode()
+    const mistaken = code.slice(0, -1) + (code.endsWith('q') ? 'p' : 'q')
+    for (const wrong of [mistaken, code.slice(0, -1), nsecEncode(generateSecretKey()), '']) {
+      await expect(db.account.restore(wrong)).rejects.toThrow('not a recovery code')
+    }
+    expect(await db.account.recoveryCode()).toBe(code)
   })
 
   test('the other tabs follow to the restored account', async () => {
